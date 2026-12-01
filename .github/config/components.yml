@@ -241,8 +241,6 @@ components:
       - "test"
       - "build-aarch64-gnu"
       - "build-aarch64-musl"
-      - "build-macos-aarch64"
-      - "clippy-macos-aarch64"
       - "build-windows-sdk"
 
   # CLI component
@@ -363,7 +361,7 @@ components:
       - "examples/swift/**"
       - "Package.swift"
       - ".spi.yml"
-    tasks: ["lint", "test", "build", "build-macos", "golden", "e2e"]
+    tasks: ["lint", "test", "build", "golden", "e2e"]
 
   # Shared BDD infrastructure that affects all BDD tests
   bdd-infrastructure:
