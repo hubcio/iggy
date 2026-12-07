@@ -74,6 +74,18 @@ on:
       other_matrix:
         description: "Matrix for other components"
         value: ${{ jobs.detect.outputs.other_matrix }}
+      runner:
+        description: "Runner label for the Linux x64 jobs"
+        value: ${{ jobs.detect.outputs.runner }}
+      build_runner:
+        description: "Runner label for the Rust test build"
+        value: ${{ jobs.detect.outputs.build_runner }}
+      slim_runner:
+        description: "Runner label for the light Linux x64 jobs"
+        value: ${{ jobs.detect.outputs.slim_runner }}
+      rust_partitions:
+        description: "JSON array of the one-based nextest partitions to run"
+        value: ${{ jobs.detect.outputs.rust_partitions }}
 
 permissions:
   contents: read
@@ -101,7 +113,38 @@ jobs:
       examples_matrix: ${{ steps.mk.outputs.examples_matrix }}
       docs: ${{ steps.mk.outputs.docs }}
       other_matrix: ${{ steps.mk.outputs.other_matrix }}
+      runner: ${{ steps.runners.outputs.runner }}
+      build_runner: ${{ steps.runners.outputs.build_runner }}
+      slim_runner: ${{ steps.runners.outputs.slim_runner }}
+      rust_partitions: ${{ steps.runners.outputs.rust_partitions }}
     steps:
+      # GCP_RUNNERS=true moves the pre-merge Linux x64 jobs to GCP runners, and
+      # any other value or none keeps them GitHub-hosted. Fork pull requests stay
+      # GitHub-hosted because the GCP runners refuse them. A fork can edit this
+      # file, so the GCP launcher and runner image, not this step, are the
+      # security boundary.
+      - name: Select runners
+        id: runners
+        env:
+          GCP_RUNNERS: ${{ vars.GCP_RUNNERS }}
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          if [[ "$GCP_RUNNERS" == true && ( "$GITHUB_EVENT_NAME" != pull_request || "$HEAD_REPOSITORY" == "$GITHUB_REPOSITORY" ) ]]; then
+            {
+              echo "runner=gcp-ubuntu-26-04"
+              echo "build_runner=gcp-ubuntu-26-04-16vcpu"
+              echo "slim_runner=gcp-ubuntu-slim"
+              echo "rust_partitions=[1, 2, 3, 4, 5, 6, 7, 8]"
+            } >> "$GITHUB_OUTPUT"
+          else
+            {
+              echo "runner=ubuntu-26.04"
+              echo "build_runner=ubuntu-26.04"
+              echo "slim_runner=ubuntu-slim"
+              echo "rust_partitions=[1, 2, 3, 4]"
+            } >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0

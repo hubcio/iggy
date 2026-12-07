@@ -23,6 +23,10 @@ on:
         type: string
         required: true
         description: "Selected component/task entries"
+      runner:
+        description: "Runner label for the Linux x64 jobs"
+        type: string
+        default: ubuntu-26.04
 
 permissions:
   contents: read
@@ -34,7 +38,7 @@ jobs:
     strategy:
       fail-fast: true
       matrix: ${{ fromJSON(inputs.matrix) }}
-    runs-on: ubuntu-26.04
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 60
     steps:
       - name: Checkout code

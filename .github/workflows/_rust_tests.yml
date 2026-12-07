@@ -26,6 +26,10 @@ on:
         description: JSON array of the one-based nextest partitions to run
         type: string
         default: "[1, 2, 3, 4]"
+      runner:
+        description: "Runner label for the test shards"
+        type: string
+        default: ubuntu-26.04
     secrets:
       CODECOV_TOKEN:
         required: false
@@ -40,7 +44,7 @@ jobs:
       fail-fast: false
       matrix:
         partition: ${{ fromJSON(inputs.partitions) }}
-    runs-on: ubuntu-26.04
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: ${{ inputs.timeout-minutes }}
     steps:
       - uses: actions/checkout@v7.0.1

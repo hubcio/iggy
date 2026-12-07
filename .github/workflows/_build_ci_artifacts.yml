@@ -47,6 +47,10 @@ on:
       timeout-minutes:
         type: number
         default: 120
+      runner:
+        description: "Runner label for the build job"
+        type: string
+        default: ubuntu-26.04
 
 permissions:
   contents: read
@@ -57,7 +61,7 @@ env:
 jobs:
   build:
     name: build
-    runs-on: ubuntu-26.04
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: ${{ inputs.timeout-minutes }}
     steps:
       - uses: actions/checkout@v7.0.1

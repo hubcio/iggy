@@ -27,6 +27,10 @@ on:
         description: "Base branch commit under a stack, for checks that compare against the base"
         type: string
         default: ""
+      runner:
+        description: "Runner label for the Linux x64 jobs"
+        type: string
+        default: ubuntu-26.04
 
 permissions:
   contents: read
@@ -44,7 +48,7 @@ jobs:
       (matrix.task == 'build-aarch64-gnu' || matrix.task == 'build-aarch64-musl') && 'ubuntu-26.04-arm' ||
       (matrix.task == 'build-macos-aarch64' || matrix.task == 'clippy-macos-aarch64') && 'macos-15' ||
       matrix.task == 'build-windows-sdk' && 'windows-latest' ||
-      'ubuntu-26.04'
+      inputs.runner
       }}
     timeout-minutes: 60
     steps:

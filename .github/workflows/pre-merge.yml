@@ -44,6 +44,8 @@ jobs:
     uses: ./.github/workflows/_common.yml
     with:
       validate-third-party-licenses: ${{ needs.detect.outputs.third_party_licenses == 'true' }}
+      runner: ${{ needs.detect.outputs.runner }}
+      slim-runner: ${{ needs.detect.outputs.slim_runner }}
     permissions:
       contents: read
       pull-requests: read
@@ -62,6 +64,7 @@ jobs:
       task: runtime
       conformance: ${{ needs.detect.outputs.conformance == 'true' }}
       timeout-minutes: 60
+      runner: ${{ needs.detect.outputs.runner }}
 
   rust-test-build:
     name: Rust test artifacts
@@ -72,6 +75,7 @@ jobs:
       task: test-build
       stack-base: ${{ needs.detect.outputs.stack_base }}
       timeout-minutes: 60
+      runner: ${{ needs.detect.outputs.build_runner }}
 
   # Rust components
   test-rust:
@@ -81,12 +85,16 @@ jobs:
     uses: ./.github/workflows/_rust.yml
     with:
       plan: ${{ needs.detect.outputs.rust_plan }}
+      runner: ${{ needs.detect.outputs.runner }}
 
   test-rust-runtime:
     name: Rust tests
     needs: [detect, runtime, rust-test-build]
     if: ${{ !cancelled() && !failure() && needs.detect.outputs.rust_runtime_plan != '' && fromJSON(needs.detect.outputs.rust_runtime_plan).tests }}
     uses: ./.github/workflows/_rust_tests.yml
+    with:
+      partitions: ${{ needs.detect.outputs.rust_partitions }}
+      runner: ${{ needs.detect.outputs.runner }}
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
@@ -98,6 +106,7 @@ jobs:
     with:
       plan: ${{ needs.detect.outputs.rust_runtime_plan }}
       stack-base: ${{ needs.detect.outputs.stack_base }}
+      runner: ${{ needs.detect.outputs.runner }}
 
   # Python SDK
   test-python:
@@ -107,6 +116,7 @@ jobs:
     uses: ./.github/workflows/_test.yml
     with:
       matrix: ${{ needs.detect.outputs.python_matrix }}
+      runner: ${{ needs.detect.outputs.runner }}
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
@@ -119,6 +129,7 @@ jobs:
     with:
       matrix: ${{ needs.detect.outputs.php_matrix }}
       fail-fast: false
+      runner: ${{ needs.detect.outputs.runner }}
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
@@ -130,6 +141,7 @@ jobs:
     uses: ./.github/workflows/_test.yml
     with:
       matrix: ${{ needs.detect.outputs.node_matrix }}
+      runner: ${{ needs.detect.outputs.runner }}
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
@@ -141,6 +153,7 @@ jobs:
     uses: ./.github/workflows/_test.yml
     with:
       matrix: ${{ needs.detect.outputs.go_matrix }}
+      runner: ${{ needs.detect.outputs.runner }}
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
@@ -152,6 +165,7 @@ jobs:
     uses: ./.github/workflows/_test.yml
     with:
       matrix: ${{ needs.detect.outputs.java_matrix }}
+      runner: ${{ needs.detect.outputs.runner }}
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
@@ -163,6 +177,7 @@ jobs:
     uses: ./.github/workflows/_test.yml
     with:
       matrix: ${{ needs.detect.outputs.csharp_matrix }}
+      runner: ${{ needs.detect.outputs.runner }}
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
@@ -174,6 +189,7 @@ jobs:
     uses: ./.github/workflows/_test.yml
     with:
       matrix: ${{ needs.detect.outputs.cpp_matrix }}
+      runner: ${{ needs.detect.outputs.runner }}
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
@@ -185,6 +201,7 @@ jobs:
     uses: ./.github/workflows/_test.yml
     with:
       matrix: ${{ needs.detect.outputs.swift_matrix }}
+      runner: ${{ needs.detect.outputs.runner }}
 
   # Other components
   test-other:
@@ -194,6 +211,7 @@ jobs:
     uses: ./.github/workflows/_test.yml
     with:
       matrix: ${{ needs.detect.outputs.other_matrix }}
+      runner: ${{ needs.detect.outputs.runner }}
 
   # BDD Tests
   test-bdd:
@@ -203,6 +221,7 @@ jobs:
     uses: ./.github/workflows/_test_bdd.yml
     with:
       matrix: ${{ needs.detect.outputs.bdd_matrix }}
+      runner: ${{ needs.detect.outputs.runner }}
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
@@ -214,6 +233,7 @@ jobs:
     uses: ./.github/workflows/_test_examples.yml
     with:
       matrix: ${{ needs.detect.outputs.examples_matrix }}
+      runner: ${{ needs.detect.outputs.runner }}
 
   # Docs pages, built with apache/iggy-website
   test-docs:
@@ -221,12 +241,14 @@ jobs:
     needs: detect
     if: needs.detect.outputs.docs == 'true'
     uses: ./.github/workflows/_test_docs.yml
+    with:
+      runner: ${{ needs.detect.outputs.runner }}
     permissions:
       contents: read
 
   # Final status check
   finalize_pr:
-    runs-on: ubuntu-slim
+    runs-on: ${{ needs.detect.outputs.slim_runner || 'ubuntu-slim' }}
     timeout-minutes: 5
     needs: [common, detect, runtime, rust-test-build, test-rust, test-rust-runtime, test-rust-runtime-checks, test-python, test-php, test-node, test-go, test-java, test-csharp, test-cpp, test-swift, test-bdd, test-examples, test-docs, test-other]
     if: ${{ !cancelled() }}
