@@ -69,7 +69,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
         with:
-          fetch-depth: ${{ inputs.trial-cache && 13 || 1 }}
+          fetch-depth: ${{ inputs.trial-cache && 14 || 1 }}
           persist-credentials: false
 
       - name: Also replay the iggy_common doc change from PR 4961 in reverse
@@ -84,6 +84,7 @@ jobs:
         with:
           version: v2.5.1
           cache-executables: "true"
+          max-size: "20GiB"
           cache-key-prefix: iggy-kache-trial-49100083260
           save-cache: ${{ inputs.save-cache }}
           pr-comment: "false"
