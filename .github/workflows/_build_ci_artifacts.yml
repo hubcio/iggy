@@ -19,6 +19,9 @@ name: _build_ci_artifacts
 on:
   workflow_call:
     inputs:
+      trial-change:
+        type: string
+        default: ""
       trial-cache:
         type: string
         default: ""
@@ -66,13 +69,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
         with:
-          fetch-depth: ${{ inputs.trial-cache && 4 || 1 }}
+          fetch-depth: ${{ inputs.trial-cache && 13 || 1 }}
           persist-credentials: false
 
-      - name: Seed with Kafka sources from before PR 5259
-        if: inputs.trial-cache != '' && inputs.save-cache
+      - name: Also replay the iggy_common doc change from PR 4961 in reverse
+        if: inputs.trial-change == 'shared'
         run: |
-          git restore --source=4767b357de3ca8f3942d9ce12b4545e0be297e82 -- core/kafka_wire gateways/kafka
+          git restore --source=5ee16a17ee00a5281bf50cd3a615fd1d264376d8 -- core/common/src/http/segments/delete_segments.rs
           git diff --stat
 
       - name: Set up Kache
@@ -81,7 +84,7 @@ jobs:
         with:
           version: v2.5.1
           cache-executables: "true"
-          cache-key-prefix: iggy-kache-trial-${{ github.run_id }}
+          cache-key-prefix: iggy-kache-trial-49100083260
           save-cache: ${{ inputs.save-cache }}
           pr-comment: "false"
 
@@ -111,6 +114,18 @@ jobs:
           jq '."test-count"' "$RUNNER_TEMP/tests.json"
           jq -r '."rust-suites" | to_entries[] | .key as $suite | .value.testcases | keys[] | [$suite, .] | @tsv' \
             "$RUNNER_TEMP/tests.json" | LC_ALL=C sort | sha256sum
+
+      - name: Exercise archived protocol tests under coverage
+        if: inputs.trial-cache != ''
+        run: |
+          set -euo pipefail
+          cargo nextest run --profile ci --retries 0 --status-level fail \
+            --archive-file "$RUNNER_TEMP/rust-test-build/nextest.tar.zst" \
+            -E 'package(=iggy_binary_protocol)'
+          cargo llvm-cov report -p iggy_binary_protocol --json --summary-only \
+            --output-path "$RUNNER_TEMP/protocol.json"
+          jq -ce '.data[0].totals.lines | select(.covered > 0)' "$RUNNER_TEMP/protocol.json"
+          jq -Sc '.data[0].files | sort_by(.filename)' "$RUNNER_TEMP/protocol.json" | sha256sum
 
       - name: Upload artifacts
         if: inputs.trial-cache == '' && (inputs.task != 'runtime' || inputs.archive-runtime)

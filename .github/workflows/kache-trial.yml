@@ -24,31 +24,18 @@ permissions:
   contents: read
 
 jobs:
-  seed:
+  replay:
     if: github.repository == 'hubcio/iggy'
     strategy:
       fail-fast: false
       matrix:
+        change: [kafka, shared]
         cache: [rust-cache, kache]
     uses: ./.github/workflows/_build_ci_artifacts.yml
     with:
       task: test-build
       test-scope: workspace
       trial-cache: ${{ matrix.cache }}
-      save-cache: true
-      timeout-minutes: 60
-
-  replay:
-    needs: seed
-    if: ${{ !cancelled() && github.repository == 'hubcio/iggy' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        cache: [rust-cache, kache]
-    uses: ./.github/workflows/_build_ci_artifacts.yml
-    with:
-      task: test-build
-      test-scope: workspace
-      trial-cache: ${{ matrix.cache }}
+      trial-change: ${{ matrix.change }}
       save-cache: false
       timeout-minutes: 60

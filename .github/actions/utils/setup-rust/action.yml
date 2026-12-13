@@ -115,7 +115,7 @@ runs:
       if: inputs.read-cache == 'true' && env.TRIAL_CACHE != 'kache'
       uses: Swatinem/rust-cache@v2
       with:
-        shared-key: ${{ env.TRIAL_CACHE && github.run_id || inputs.shared-key }}
+        shared-key: ${{ env.TRIAL_CACHE && '49100083260' || inputs.shared-key }}
         cache-workspace-crates: "false"
         save-if: ${{ inputs.save-cache == 'true' }}
 
