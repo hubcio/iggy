@@ -22,7 +22,7 @@
 name: Pre-merge
 on:
   pull_request:
-    branches: [master, bench/iggy-regression-base-20261213]
+    branches: [master]
   workflow_dispatch:
 
 concurrency:
