@@ -112,15 +112,15 @@ runs:
     # External dependencies can share the cache with check, lint and SDK server builds.
     - name: Setup Rust cache
       id: rust-cache
-      if: inputs.read-cache == 'true'
+      if: inputs.read-cache == 'true' && env.TRIAL_CACHE != 'kache'
       uses: Swatinem/rust-cache@v2
       with:
-        shared-key: ${{ inputs.shared-key }}
+        shared-key: ${{ env.TRIAL_CACHE && github.run_id || inputs.shared-key }}
         cache-workspace-crates: "false"
         save-if: ${{ inputs.save-cache == 'true' }}
 
     - name: Cache status
-      if: inputs.read-cache == 'true'
+      if: inputs.read-cache == 'true' && env.TRIAL_CACHE != 'kache'
       run: |
         CARGO_HOME_DIR="${CARGO_HOME:-$HOME/.cargo}"
         if [ "${{ steps.rust-cache.outputs.cache-hit }}" == "true" ]; then

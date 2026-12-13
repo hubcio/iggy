@@ -19,6 +19,9 @@ name: _build_ci_artifacts
 on:
   workflow_call:
     inputs:
+      trial-cache:
+        type: string
+        default: ""
       task:
         description: "Artifact producer: runtime or test-build"
         type: string
@@ -52,6 +55,7 @@ permissions:
   contents: read
 
 env:
+  TRIAL_CACHE: ${{ inputs.trial-cache }}
   IGGY_CI_BUILD: ${{ inputs.build-metadata }}
 
 jobs:
@@ -61,6 +65,25 @@ jobs:
     timeout-minutes: ${{ inputs.timeout-minutes }}
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: ${{ inputs.trial-cache && 4 || 1 }}
+          persist-credentials: false
+
+      - name: Seed with Kafka sources from before PR 5259
+        if: inputs.trial-cache != '' && inputs.save-cache
+        run: |
+          git restore --source=4767b357de3ca8f3942d9ce12b4545e0be297e82 -- core/kafka_wire gateways/kafka
+          git diff --stat
+
+      - name: Set up Kache
+        if: inputs.trial-cache == 'kache'
+        uses: kunobi-ninja/kache-action@061011817fd04b0e460f79d6bb3c115b1fc8f029
+        with:
+          version: v2.5.1
+          cache-executables: "true"
+          cache-key-prefix: iggy-kache-trial-${{ github.run_id }}
+          save-cache: ${{ inputs.save-cache }}
+          pr-comment: "false"
 
       - name: Prepare artifacts
         uses: ./.github/actions/rust/pre-merge
@@ -72,8 +95,25 @@ jobs:
           conformance: ${{ inputs.conformance }}
           archive-runtime: ${{ inputs.archive-runtime }}
 
+      - name: Check trial output
+        if: inputs.trial-cache != ''
+        run: |
+          set -euo pipefail
+          df -h .
+          du -sh "$RUNNER_TEMP/rust-test-build/"* target
+          if [[ "$TRIAL_CACHE" == kache ]]; then
+            kache --version
+            test -x "$__CARGO_LLVM_COV_RUSTC_WRAPPER_PRE_EXISTING"
+            kache stats
+          fi
+          cargo nextest list --archive-file "$RUNNER_TEMP/rust-test-build/nextest.tar.zst" \
+            --message-format json > "$RUNNER_TEMP/tests.json"
+          jq '."test-count"' "$RUNNER_TEMP/tests.json"
+          jq -r '."rust-suites" | to_entries[] | .key as $suite | .value.testcases | keys[] | [$suite, .] | @tsv' \
+            "$RUNNER_TEMP/tests.json" | LC_ALL=C sort | sha256sum
+
       - name: Upload artifacts
-        if: inputs.task != 'runtime' || inputs.archive-runtime
+        if: inputs.trial-cache == '' && (inputs.task != 'runtime' || inputs.archive-runtime)
         uses: actions/upload-artifact@v7
         with:
           name: rust-${{ inputs.task }}-${{ github.run_id }}
