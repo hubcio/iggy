@@ -22,7 +22,7 @@
 name: Pre-merge
 on:
   pull_request:
-    branches: [master]
+    branches: [master, bench/iggy-regression-base-20261213]
   workflow_dispatch:
 
 concurrency:
@@ -70,6 +70,7 @@ jobs:
     uses: ./.github/workflows/_build_ci_artifacts.yml
     with:
       task: test-build
+      test-scope: workspace
       stack-base: ${{ needs.detect.outputs.stack_base }}
       timeout-minutes: 60
 
